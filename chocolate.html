@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chocolate 40% · La Riqueza del Alto Huallaga</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#fffdf7;color:#4a3a2c;font-size:15px}
+header{background:#ffe3c2;padding:18px 14px;text-align:center}
+h1{margin:0;font-size:1.25rem;color:#7a4a21}header p{margin:4px 0 0;font-size:.9rem}
+main{max-width:640px;margin:auto;padding:12px}
+.caja{background:#fff;border:1px solid #f3e4cf;border-radius:12px;padding:14px;margin-bottom:12px;overflow-x:auto}
+h2{font-size:1rem;margin:0 0 10px;color:#7a4a21}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:.82rem;display:block}
+input,select{width:100%;padding:9px;margin-top:3px;border:1px solid #e8d5ba;border-radius:8px;background:#fffef9;font:inherit;color:inherit}
+input[type=checkbox]{width:auto;margin:0 6px 0 0}
+details{margin-top:12px}summary{cursor:pointer;color:#a8662c;font-size:.9rem}
+details h3{font-size:.85rem;margin:14px 0 6px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+button{font:inherit;border:1px solid #f0d9b8;background:#fff;color:#7a4a21;border-radius:9px;padding:9px 4px;cursor:pointer}
+nav button{font-size:.85rem}
+button.activo,button.principal{background:#ffd09a;border-color:#ffc27d;font-weight:600}
+button.principal{width:100%;padding:12px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:#fff4e4;border-radius:12px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:1.45rem;color:#7a4a21}.kpi span{font-size:.8rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:7px 4px;border-bottom:1px solid #f5ead9;text-align:right}
+th:first-child,td:first-child{text-align:left}th{font-weight:600;color:#8a6a4a}
+tr.total td{font-weight:700;background:#fff8ee}tr.marca td{background:#eef8e6;font-weight:600}
+.cite,.bw{font-size:.68rem;border-radius:5px;padding:1px 5px;margin-left:4px;white-space:nowrap}
+.cite{background:#e3f1d9;color:#3f6b25}.bw{background:#e2eefb;color:#2b5a8a}
+.nota{font-size:.8rem;color:#8a735c;margin:8px 0 0}
+.aviso{background:#fff2c9;border-radius:9px;padding:9px;font-size:.83rem;margin-top:10px}
+.aviso:empty{display:none}
+.mini{padding:3px 8px;font-size:.8rem}
+</style>
+<style>.aso{background:#e3f1d9;color:#3f6b25}</style>
+</head>
+<body>
+<header><h1>Asociación La Riqueza del Alto Huallaga</h1><p>Chocolate con leche 40% cacao · <a href="index.html">Pasta de cacao</a> · <a href="dashboard.html">Dashboard</a></p></header>
+<main>
+<div class="caja">
+  <h2>Datos del lote</h2>
+  <div class="campos">
+    <label>Fecha<input type="date" id="fecha"></label>
+    <label>Nombre del lote<input id="lote" placeholder="Lote 1" maxlength="40"></label>
+    <label>Kg de pasta del lote<input type="number" id="kgLote" min="0" step="any"></label>
+    <label>Kg de pasta del mes<input type="number" id="kgMes" min="0" step="any"></label>
+    <label>Precio de la pasta (S/ por kg)<input type="number" id="pasta" min="0" step="any"></label>
+    <label>Presentación<select id="pres"></select></label>
+    <label>Utilidad %<input type="number" id="util" min="0" step="any"></label>
+  </div>
+  <p><label><input type="checkbox" id="conIgv">Cliente fuera de la Amazonía (suma IGV 18%)</label></p>
+  <div class="aviso" id="aviso"></div>
+  <details><summary>Cambiar precios y tarifas</summary>
+    <h3>Insumos (S/ por kg) e impuesto %</h3><div class="campos" id="a_ins"></div>
+    <h3>Asociación: formulación y refinado</h3><div class="campos" id="a_aso"></div>
+    <h3>Gastos fijos del mes (S/)</h3><div class="campos" id="a_fij"></div>
+    <h3>Maquila Bella Wayu (S/ por unidad)</h3><div class="campos" id="a_maq"></div>
+    <h3>Empaque (S/)</h3><div class="campos" id="a_emp"></div>
+    <p><button id="restaurar" class="mini">Volver a los precios del Excel</button></p>
+  </details>
+</div>
+<nav id="nav"><button data-t="costos" class="activo">Costos</button><button data-t="precio">Precio</button><button data-t="escala">Escala</button><button data-t="registro">Registro</button></nav>
+<section id="costos">
+  <div class="kpis" id="k_costos"></div>
+  <div class="caja"><h2>¿En qué se gasta?</h2><table id="t_costos"></table></div>
+  <div class="caja"><h2>Fórmula del lote</h2><table id="t_formula"></table></div>
+  <div class="caja"><h2>Rendimiento del proceso</h2><table id="t_flujo"></table></div>
+</section>
+<section id="precio" hidden>
+  <div class="kpis" id="k_precio"></div>
+  <div class="caja"><h2>Cómo se forma el precio</h2><table id="t_precio"></table></div>
+  <div class="caja"><h2>Por presentación y punto de equilibrio</h2><table id="t_pres"></table>
+  <p class="nota">Punto de equilibrio: unidades que hay que vender al mes para cubrir costos.</p></div>
+</section>
+<section id="escala" hidden>
+  <div class="caja"><h2>Economía de escala</h2><table id="t_escala"></table>
+  <p class="nota">Cada fila es la producción total de un mes, que carga todos los gastos fijos. En verde, los kg del mes elegidos.</p></div>
+</section>
+<section id="registro" hidden>
+  <div class="caja"><h2>Gastos fijos del mes</h2><div id="mes"></div></div>
+  <div class="caja"><h2>Lotes registrados</h2><table id="t_reg"></table><p id="paginas"></p></div>
+</section>
+<button class="principal" id="guardar">Registrar lote</button>
+<p class="nota" id="estado"></p>
+</main>
+
+<script src="config.js"></script>
+<script>
+const PRES = {
+  c19:  {n:'Tableta 19 g', g:19,   maq:[.1,.2,.1],      emp:{bolsa:.12, caja:.35, cajaGrande:3}, porCaja:48},
+  c80:  {n:'Tableta 80 g', g:80,   maq:[.25,.5,.25],    emp:{bolsa:.22, caja:.5,  cajaGrande:3}, porCaja:42},
+  c250: {n:'Barra 250 g',  g:250,  maq:[.625,1.25,.625],emp:{bolsa:.5}},
+  c1000:{n:'Bloque 1 kg',  g:1000, maq:[1.25,2.5,1.25], emp:{bolsa:1}}
+};
+const BASE = {azucar:4, manteca:65, leche:23, renta:1.5, jornal:80, luz:.8, vatios1:320, vatios2:200,
+  equipo1:6000, equipo2:4000, vida:5, mant:3, epp:1.8, jefe:2000, marketing:300, conta:50};
+const NOMBRES = {azucar:'Azúcar', manteca:'Manteca de cacao', leche:'Leche en polvo', renta:'Impuesto %',
+  jornal:'Jornal (8 h)', luz:'Electricidad (S/ por kWh)', vatios1:'Refinador 1 (vatios)', vatios2:'Refinador 2 (vatios)',
+  equipo1:'Valor refinador 1', equipo2:'Valor refinador 2', vida:'Vida útil (años)', mant:'Mantenimiento % anual', epp:'EPP por día',
+  jefe:'Jefe de planta', marketing:'Marketing y redes', conta:'Contabilidad y adm.',
+  bolsa:'Bolsa', caja:'Caja por unidad', cajaGrande:'Caja grande'};
+const F = {licor:.2485, azucar:.4825, manteca:.1515, leche:.1175};   // fórmula 40 % cacao
+const CAPACIDAD = 10.5, HORAS_BATCH = 48;                            // refinadores 7 + 3.5 kg
+
+// ---------- cálculo ----------
+function calcular(d, id, kg, kgMes){
+  const P = PRES[id], t = d.t, q = d.p[id];
+  const mezcla = kg/F.licor, ins = {pasta:kg, azucar:mezcla*F.azucar, manteca:mezcla*F.manteca, leche:mezcla*F.leche};
+  const refinado = mezcla*.99, temperado = refinado*.99, choc = temperado*.99;
+  const unid = Math.floor(choc*1000/P.g + 1e-9);
+  const horas = mezcla/CAPACIDAD*HORAS_BATCH, dias = Math.ceil(horas/24 - 1e-9);
+  const horasHombre = mezcla/10.0604*(5+60)/60;
+  const equipos = t.equipo1+t.equipo2;
+  const filas = [
+    ['Pasta de cacao','ins', kg*d.pasta], ['Azúcar','ins', ins.azucar*t.azucar],
+    ['Manteca de cacao','ins', ins.manteca*t.manteca], ['Leche en polvo','ins', ins.leche*t.leche],
+    ['Electricidad del refinado','aso', horas*(t.vatios1+t.vatios2)/1000*t.luz],
+    ['Mano de obra','aso', horasHombre*t.jornal/8],
+    ['Depreciación','aso', t.vida ? dias*equipos/t.vida/360 : 0],
+    ['Mantenimiento','aso', dias*equipos*t.mant/100/360],
+    ['EPP','aso', dias*t.epp]];
+  ['Temperado','Tableteado','Sellado y envase'].forEach((n,i)=>filas.push([n,'bw',unid*q.maq[i]]));
+  let empaque = 0;
+  for(const k in q.emp) empaque += q.emp[k] * (k==='cajaGrande' ? Math.ceil(unid/P.porCaja) : unid);
+  const fijoMes = t.jefe+t.marketing+t.conta, fijo = fijoMes * Math.min(1, kg/kgMes);
+  filas.push(['Empaques','emp',empaque], ['Gastos fijos (parte del lote)','fij',fijo]);
+  const total = filas.reduce((s,f)=>s+f[2],0);
+  const costo = unid ? total/unid : 0, sinImp = costo*(1+d.util/100), precio = sinImp*(1+t.renta/100);
+  const final = precio*(d.conIgv?1.18:1);
+  const margen = sinImp - (unid ? (total-fijo)/unid : 0);            // precio sin impuestos − costo variable
+  const equilibrio = unid && margen>0 ? Math.ceil(fijoMes/margen) : 0;
+  return {P, filas, total, fijo, fijoMes, ins, mezcla, choc, unid, dias, costo, sinImp, precio, final, equilibrio,
+    costoKg: costo*1000/P.g, precioKg: final*1000/P.g, ganancia:(sinImp-costo)*unid,
+    flujo:[['Formulación',mezcla],['Refinado',refinado],['Temperado',temperado],['Tableteado (chocolate final)',choc]]};
+}
+
+// ---------- estado ----------
+const $ = id => document.getElementById(id);
+const leer = (k,def) => { try{ return JSON.parse(localStorage.getItem('rah_'+k)) ?? def }catch(e){ return def } };
+const poner = (k,v) => { try{ localStorage.setItem('rah_'+k, JSON.stringify(v)) }catch(e){} };
+const porDefecto = () => ({t:{...BASE}, p:JSON.parse(JSON.stringify(PRES)), util:30, conIgv:false, pasta:50});
+function cargar(){
+  const d = porDefecto(), g = leer('choc',null);
+  if(g){ Object.assign(d.t,g.t); for(const k in d.p) if(g.p?.[k]) d.p[k]=g.p[k]; d.util=g.util; d.conIgv=g.conIgv; d.pasta=g.pasta; }
+  return d;
+}
+let D = cargar(), lotes = leer('lotes',[]), borrados = leer('borrados',[]), pagina = 0;
+const mios = () => lotes.filter(l=>l.producto==='choc');
+
+const S = v => 'S/ ' + v.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const N = (v,n=1) => v.toLocaleString('es-PE',{maximumFractionDigits:n});
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
+const fila = (c,cls='') => `<tr class="${cls}">${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+const cab = c => `<tr>${c.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+const kpi = (t,v) => `<div class="kpi"><span>${t}</span><b>${v}</b></div>`;
+const chip = q => q==='aso' ? '<span class="aso">Asociación</span>' : q==='bw' ? '<span class="bw">Bella Wayu</span>' : '';
+const num = id => Math.max(0, parseFloat($(id).value) || 0);
+const suma = (r,q) => r.filas.filter(f=>f[1]===q).reduce((s,f)=>s+f[2],0);
+const actual = () => calcular(D, $('pres').value, num('kgLote'), num('kgMes')||1);
+
+function ajustes(){
+  const id = $('pres').value, q = D.p[id];
+  const campo = (ruta,n,v) => `<label>${n}<input type="number" min="0" step="any" data-r="${ruta}" value="${v}"></label>`;
+  const de = ks => ks.map(k=>campo('t.'+k, NOMBRES[k], D.t[k])).join('');
+  $('a_ins').innerHTML = de(['azucar','manteca','leche','renta']);
+  $('a_aso').innerHTML = de(['jornal','luz','vatios1','vatios2','equipo1','equipo2','vida','mant','epp']);
+  $('a_fij').innerHTML = de(['jefe','marketing','conta']);
+  $('a_maq').innerHTML = ['Temperado','Tableteado','Sellado y envase'].map((n,i)=>campo(`p.${id}.maq.${i}`, n, q.maq[i])).join('');
+  $('a_emp').innerHTML = Object.keys(q.emp).map(k=>campo(`p.${id}.emp.${k}`, NOMBRES[k], q.emp[k])).join('');
+}
+
+function pintar(){
+  const kl = num('kgLote'), km = num('kgMes')||1, r = actual();
+  const avisos = [];
+  if(kl > km) avisos.push('El lote supera los kg del mes: actualice "Kg de pasta del mes".');
+  if(km > 22.5) avisos.push('El ideal es hasta 22.5 kg de pasta al mes.');
+  if(!r.unid) avisos.push('Con estos kg no alcanza para una unidad.');
+  $('aviso').textContent = avisos.join(' ');
+  $('guardar').disabled = !kl || !r.unid;
+
+  $('k_costos').innerHTML = kpi('Costo por unidad', S(r.costo)) + kpi('Costo del lote', S(r.total)) + kpi('Producción', N(r.unid,0)+' unidades') + kpi('Días de refinado', N(r.dias,0));
+  $('t_costos').innerHTML = cab(['Concepto','S/','%']) +
+    r.filas.map(f=>fila([f[0]+chip(f[1]), S(f[2]), N(r.total?f[2]/r.total*100:0)+'%'])).join('') + fila(['Total', S(r.total), '100%'],'total');
+  $('t_formula').innerHTML = cab(['Insumo','%','Kg']) +
+    [['Pasta de cacao','licor','pasta'],['Azúcar','azucar','azucar'],['Manteca de cacao','manteca','manteca'],['Leche en polvo','leche','leche']]
+    .map(x=>fila([x[0], N(F[x[1]]*100,2)+'%', N(r.ins[x[2]],2)])).join('') + fila(['Total mezcla','100%',N(r.mezcla,2)],'total');
+  $('t_flujo').innerHTML = cab(['Etapa','Kg que salen']) + r.flujo.map(f=>fila([f[0], N(f[1],2)])).join('');
+
+  $('k_precio').innerHTML = kpi('Precio de venta por unidad', S(r.final)) + kpi('Precio por kg', S(r.precioKg)) +
+    kpi('Punto de equilibrio al mes', r.equilibrio ? N(r.equilibrio,0)+' unid.' : '—') + kpi('Ganancia del lote', S(r.ganancia));
+  $('t_precio').innerHTML = [['Costo por unidad', r.costo], [`Utilidad ${N(D.util)}%`, r.sinImp-r.costo],
+    [`Impuesto ${N(D.t.renta,2)}%`, r.precio-r.sinImp], ['IGV 18%', r.final-r.precio]].map(x=>fila([x[0], S(x[1])])).join('') +
+    fila(['Precio de venta', S(r.final)],'total');
+  $('t_pres').innerHTML = cab(['Presentación','Costo','Precio','Equilibrio']) + Object.keys(PRES).map(id=>{
+    const x = calcular(D,id,kl,km);
+    return fila([x.P.n, x.unid?S(x.costo):'—', x.unid?S(x.final):'—', x.equilibrio?N(x.equilibrio,0):'—'], id===$('pres').value?'marca':'');
+  }).join('');
+  $('t_escala').innerHTML = cab(['Kg pasta al mes','Unidades','Costo unit.','Precio unit.']) +
+    [...new Set([7.5,10,15,20,22.5,km])].sort((a,b)=>a-b).map(v=>{
+      const x = calcular(D,$('pres').value,v,v);
+      return fila([N(v), N(x.unid,0), x.unid?S(x.costo):'—', x.unid?S(x.final):'—'], v===km?'marca':'');
+    }).join('');
+  pintarRegistro();
+}
+
+function pintarRegistro(){
+  const mes = $('fecha').value.slice(0,7), del = mios().filter(l=>String(l.fecha).startsWith(mes));
+  const kg = del.reduce((s,l)=>s+ +l.kg_pasta,0), cub = del.reduce((s,l)=>s+ +l.gasto_fijo,0);
+  const tot = D.t.jefe+D.t.marketing+D.t.conta, falta = Math.max(0,tot-cub);
+  $('mes').innerHTML = `<table>${fila(['Kg de pasta registrados', `${N(kg)} de ${N(num('kgMes'))}`])}${fila(['Gastos fijos cubiertos', `${S(cub)} de ${S(tot)}`])}</table>` +
+    (falta>.02 ? `<div class="aviso">Falta cubrir ${S(falta)} este mes. Si no habrá más lotes, ponga en "Kg de pasta del mes" lo que realmente se procesó.</div>`
+     : cub>tot+.02 ? '<div class="aviso">Los lotes del mes cargan más que el gasto fijo: aumente los "Kg de pasta del mes".</div>' : '');
+  const orden = mios().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.id).localeCompare(String(a.id)));
+  const pags = Math.max(1,Math.ceil(orden.length/5)); pagina = Math.min(pagina,pags-1);
+  $('t_reg').innerHTML = orden.length ? cab(['Lote','Kg pasta','Costo','Precio','']) + orden.slice(pagina*5,pagina*5+5).map(l=>fila([
+    `${esc(l.lote)}<br><small>${esc(l.fecha)} · ${esc(l.presentacion)}</small>`, N(+l.kg_pasta), S(+l.costo_unitario), S(+l.precio_unitario),
+    `<button class="mini" data-borrar="${esc(l.id)}" aria-label="Eliminar">✕</button>`])).join('') : '<tr><td>Aún no hay lotes.</td></tr>';
+  $('paginas').innerHTML = pags>1 ? `<button class="mini" data-pag="-1">‹</button> ${pagina+1} de ${pags} <button class="mini" data-pag="1">›</button>` : '';
+}
+
+// ---------- Google Sheets ----------
+let sincronizando = false, otraVez = false;
+async function sincronizar(){
+  if(!URL_SHEETS){ $('estado').textContent = 'Registro guardado solo en este equipo.'; return; }
+  if(sincronizando){ otraVez = true; return; }
+  sincronizando = true;
+  const enviar = async cuerpo => { const j = await (await fetch(URL_SHEETS,{method:'POST',body:JSON.stringify(cuerpo)})).json(); if(!j.ok) throw 0; };
+  try{
+    for(const id of [...borrados]){ await enviar({borrar:id}); borrados = borrados.filter(x=>x!==id); poner('borrados',borrados); }
+    for(const l of lotes.filter(l=>l.pendiente)){ const {pendiente,...r} = l; await enviar({lote:r}); delete l.pendiente; poner('lotes',lotes); }
+    const j = await (await fetch(URL_SHEETS)).json(); if(!j.ok) throw 0;
+    lotes = j.lotes.filter(l=>!borrados.includes(String(l.id))).concat(lotes.filter(l=>l.pendiente));
+    poner('lotes',lotes); $('estado').textContent = 'Sincronizado con Google Sheets.';
+  }catch(e){ $('estado').textContent = 'Sin conexión: se enviará a Google Sheets después.'; }
+  sincronizando = false; pintarRegistro();
+  if(otraVez){ otraVez = false; sincronizar(); }
+}
+
+// ---------- eventos ----------
+const hoy = new Date();
+$('fecha').value = new Date(hoy - hoy.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('pres').innerHTML = Object.entries(PRES).map(([k,p])=>`<option value="${k}">${p.n}</option>`).join('');
+$('kgLote').value = leer('chocLote',7.5); $('kgMes').value = leer('chocMes',22.5);
+$('pasta').value = D.pasta; $('util').value = D.util; $('conIgv').checked = D.conIgv;
+
+document.querySelector('main').addEventListener('input', e=>{
+  const ruta = e.target.dataset.r;
+  if(ruta){ const k = ruta.split('.'), ult = k.pop(); k.reduce((o,x)=>o[x],D)[ult] = Math.max(0,parseFloat(e.target.value)||0); }
+  D.util = num('util'); D.pasta = num('pasta'); D.conIgv = $('conIgv').checked;
+  poner('choc',D); poner('chocLote',num('kgLote')); poner('chocMes',num('kgMes'));
+  if(e.target.id==='pres') ajustes();
+  pintar();
+});
+$('restaurar').onclick = ()=>{ const {util,conIgv,pasta} = D; D = {...porDefecto(),util,conIgv,pasta}; poner('choc',D); ajustes(); pintar(); };
+$('nav').onclick = e=>{
+  const t = e.target.dataset.t; if(!t) return;
+  [...$('nav').children].forEach(b=>{ b.classList.toggle('activo',b.dataset.t===t); $(b.dataset.t).hidden = b.dataset.t!==t; });
+};
+$('guardar').onclick = ()=>{
+  const r = actual(), dos = v => Math.round(v*100)/100;
+  lotes = leer('lotes',[]);
+  lotes.push({id:String(Date.now()), producto:'choc', fecha:$('fecha').value, lote:$('lote').value.trim()||'Lote '+(mios().length+1),
+    presentacion:r.P.n, kg_mes:num('kgMes'), kg_pasta:num('kgLote'), kg_choc:dos(r.choc), precio_pasta:D.pasta, unidades:r.unid,
+    costo_total:dos(r.total), gasto_fijo:dos(r.fijo), costo_unitario:dos(r.costo), precio_unitario:dos(r.final), precio_kg:dos(r.precioKg),
+    utilidad_pct:D.util, igv:D.conIgv?'Sí':'No', c_insumos:dos(suma(r,'ins')), c_propio:dos(suma(r,'aso')),
+    c_bella:dos(suma(r,'bw')), c_empaque:dos(suma(r,'emp')), pendiente:true});
+  poner('lotes',lotes); $('lote').value=''; pintarRegistro();
+  $('nav').querySelector('[data-t=registro]').click(); sincronizar();
+};
+$('registro').onclick = e=>{
+  const {borrar,pag} = e.target.dataset;
+  if(pag){ pagina = Math.max(0,pagina+ +pag); pintarRegistro(); }
+  if(borrar && confirm('¿Eliminar este lote?')){
+    lotes = lotes.filter(l=>String(l.id)!==borrar); borrados.push(borrar);
+    poner('lotes',lotes); poner('borrados',borrados); pintarRegistro(); sincronizar();
+  }
+};
+ajustes(); pintar(); sincronizar();
+</script>
+</body>
+</html>
