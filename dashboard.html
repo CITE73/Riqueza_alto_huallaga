@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · La Riqueza del Alto Huallaga</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#fffdf7;color:#4a3a2c;font-size:15px}
+header{background:#ffe3c2;padding:18px 14px;text-align:center}
+h1{margin:0;font-size:1.25rem;color:#7a4a21}header p{margin:4px 0 0;font-size:.9rem}
+main{max-width:640px;margin:auto;padding:12px}
+.caja{background:#fff;border:1px solid #f3e4cf;border-radius:12px;padding:14px;margin-bottom:12px;overflow-x:auto}
+h2{font-size:1rem;margin:0 0 10px;color:#7a4a21}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:.82rem;display:block}
+input,select{width:100%;padding:9px;margin-top:3px;border:1px solid #e8d5ba;border-radius:8px;background:#fffef9;font:inherit;color:inherit}
+input[type=checkbox]{width:auto;margin:0 6px 0 0}
+details{margin-top:12px}summary{cursor:pointer;color:#a8662c;font-size:.9rem}
+details h3{font-size:.85rem;margin:14px 0 6px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+button{font:inherit;border:1px solid #f0d9b8;background:#fff;color:#7a4a21;border-radius:9px;padding:9px 4px;cursor:pointer}
+nav button{font-size:.85rem}
+button.activo,button.principal{background:#ffd09a;border-color:#ffc27d;font-weight:600}
+button.principal{width:100%;padding:12px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:#fff4e4;border-radius:12px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:1.45rem;color:#7a4a21}.kpi span{font-size:.8rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:7px 4px;border-bottom:1px solid #f5ead9;text-align:right}
+th:first-child,td:first-child{text-align:left}th{font-weight:600;color:#8a6a4a}
+tr.total td{font-weight:700;background:#fff8ee}tr.marca td{background:#eef8e6;font-weight:600}
+.cite,.bw{font-size:.68rem;border-radius:5px;padding:1px 5px;margin-left:4px;white-space:nowrap}
+.cite{background:#e3f1d9;color:#3f6b25}.bw{background:#e2eefb;color:#2b5a8a}
+.nota{font-size:.8rem;color:#8a735c;margin:8px 0 0}
+.aviso{background:#fff2c9;border-radius:9px;padding:9px;font-size:.83rem;margin-top:10px}
+.aviso:empty{display:none}
+.mini{padding:3px 8px;font-size:.8rem}
+</style>
+<style>[hidden]{display:none!important}.barra{height:9px;background:#ffc27d;border-radius:5px;min-width:2px}.pista{background:#fbf0df;border-radius:5px;margin:4px 0 12px}.linea{display:flex;justify-content:space-between;font-size:.85rem}
+.barra{height:16px}.pista{margin:4px 0 14px}
+.par .pista{margin:3px 0;background:none}.par{margin-bottom:14px}.barra.p{background:#9ccc7a}
+.leyenda{font-size:.8rem;margin:0 0 10px}.leyenda i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px}
+.leyenda .c{background:#ffc27d;margin-left:0}.leyenda .p{background:#9ccc7a}
+.columnas{display:flex;gap:10px;align-items:flex-end;overflow-x:auto}
+.col{flex:1;min-width:76px;text-align:center;font-size:.75rem}.col div{background:#ffc27d;border-radius:6px 6px 0 0;margin:4px auto;width:70%;max-width:60px}
+</style>
+</head>
+<body>
+<header><h1>Asociación La Riqueza del Alto Huallaga</h1><p>Dashboard de producción y costos · <a href="index.html">Pasta</a> · <a href="chocolate.html">Chocolate</a></p></header>
+<main>
+<div class="caja"><div class="campos">
+  <label>Producto<select id="prod"><option value="pasta">Pasta de cacao</option><option value="choc">Chocolate 40%</option></select></label>
+  <label>Mes<select id="mes"></select></label>
+  <label>Presentación<select id="pres"></select></label>
+  <label class="rango" hidden>Desde<input type="date" id="desde"></label>
+  <label class="rango" hidden>Hasta<input type="date" id="hasta"></label>
+</div><p class="nota" id="estado"></p></div>
+<div class="kpis" id="resumen"></div>
+<div class="caja"><h2>¿Cuánto produje de cada presentación?</h2><div id="g_prod"></div></div>
+<div class="caja"><h2>¿Cuánto cuesta y a cuánto vendo?</h2>
+  <p class="leyenda"><i class="c"></i>Costo <i class="p"></i>Precio · barras por kg, para comparar</p><div id="g_costo"></div></div>
+<div class="caja"><h2>Costo por mes</h2><div class="columnas" id="g_mes"></div><p class="nota" id="acum"></p></div>
+<div class="caja"><h2 id="h_meta">Meta del mes</h2><div id="meta"></div></div>
+<div class="caja"><h2>¿En qué se gasta?</h2><div id="gasto"></div></div>
+</main>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const leer = k => { try{ return JSON.parse(localStorage.getItem('rah_'+k)) || [] }catch(e){ return [] } };
+const S = v => 'S/ ' + v.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const N = (v,n=1) => v.toLocaleString('es-PE',{maximumFractionDigits:n});
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
+const fila = (c,cls='') => `<tr class="${cls}">${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+const cab = c => `<tr>${c.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+const suma = (a,k) => a.reduce((s,l)=>s+(+l[k]||0),0);
+const barra = (t,v,pct) => `<div class="linea"><span>${t}</span><b>${v}</b></div><div class="pista"><div class="barra" style="width:${Math.min(100,pct)}%"></div></div>`;
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
+const nombreMes = m => MESES[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const hoy = new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,7);
+let lotes = leer('lotes');
+
+const delProducto = () => lotes.filter(l=>(l.producto==='choc') === ($('prod').value==='choc'));
+
+function opciones(){
+  const m = $('mes').value, p = $('pres').value;
+  const meses = [...new Set(delProducto().map(l=>String(l.fecha).slice(0,7)))].sort().reverse();
+  const pres = [...new Set(delProducto().map(l=>String(l.presentacion)))].sort();
+  $('mes').innerHTML = '<option value="">Todos</option>'+meses.map(x=>`<option value="${esc(x)}">${esc(nombreMes(x))}</option>`).join('')+'<option value="periodo">Periodo (desde / hasta)</option>';
+  $('pres').innerHTML = '<option value="">Todas</option>'+pres.map(x=>`<option>${esc(x)}</option>`).join('');
+  $('mes').value = m==='periodo'||meses.includes(m) ? m : '';
+  $('pres').value = pres.includes(p) ? p : '';
+}
+
+function pintar(){
+  const m = $('mes').value, p = $('pres').value, per = m==='periodo';
+  document.querySelectorAll('.rango').forEach(e=>e.hidden=!per);
+  const choc = $('prod').value==='choc', KG = choc?'kg_pasta':'kg_grano', nKg = choc?'Kg de pasta':'Kg de grano';
+  const ver = delProducto().filter(l=>{
+    const f = String(l.fecha);
+    if(p && l.presentacion!==p) return false;
+    if(per) return (!$('desde').value||f>=$('desde').value) && (!$('hasta').value||f<=$('hasta').value);
+    return !m || f.startsWith(m);
+  });
+  const total = suma(ver,'costo_total'), pasta = suma(ver, choc?'kg_choc':'kg_pasta');
+  $('resumen').innerHTML = [[nKg,N(suma(ver,KG))],[choc?'Kg de chocolate':'Kg de pasta',N(pasta)],['Costo total',S(total)],[choc?'Costo por kg de chocolate':'Costo por kg de pasta',pasta?S(total/pasta):'—']]
+    .map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+
+  const vacio = '<p class="nota">No hay lotes en este filtro.</p>';
+  const gr = n => n.startsWith('Balde') ? 1000 : parseFloat(n.match(/[\d.]+(?= k?g)/)[0]) * (/ kg$/.test(n)?1000:1);
+  const datos = [...new Set(ver.map(l=>String(l.presentacion)))].map(n=>{
+    const g = ver.filter(l=>String(l.presentacion)===n), u = suma(g,'unidades'), granel = n.startsWith('Balde');
+    const costo = u ? suma(g,'costo_total')/u : 0, precio = u ? g.reduce((s,l)=>s+l.precio_unitario*l.unidades,0)/u : 0;
+    return {n, u, granel, kg:u*gr(n)/1000, costo, precio, cKg:costo*1000/gr(n), pKg:precio*1000/gr(n)};
+  });
+  const maxKg = Math.max(...datos.map(d=>d.kg)), maxS = Math.max(...datos.map(d=>Math.max(d.cKg,d.pKg)));
+  $('g_prod').innerHTML = datos.length ? [...datos].sort((a,b)=>b.kg-a.kg).map(d=>
+    barra(esc(d.n), d.granel ? N(d.kg)+' kg' : `${N(d.u,0)} u. · ${N(d.kg)} kg`, d.kg/maxKg*100)).join('') : vacio;
+  const tira = (v,max,cls) => `<div class="pista"><div class="barra ${cls}" style="width:${max?v/max*100:0}%"></div></div>`;
+  $('g_costo').innerHTML = datos.length ? datos.map(d=>`<div class="par"><div class="linea"><b>${esc(d.n)}</b><span>${S(d.costo)} → <b>${S(d.precio)}</b>${d.granel?' /kg':' c/u'}</span></div>${tira(d.cKg,maxS,'')}${tira(d.pKg,maxS,'p')}</div>`).join('') : vacio;
+
+  const meses = [...new Set(ver.map(l=>String(l.fecha).slice(0,7)))].sort();
+  const porMes = meses.map(x=>{ const g = ver.filter(l=>String(l.fecha).startsWith(x)); return {x, kg:suma(g,KG), c:suma(g,'costo_total')}; });
+  const maxC = Math.max(...porMes.map(m=>m.c));
+  $('g_mes').innerHTML = porMes.length ? porMes.slice(-12).map(m=>
+    `<div class="col"><b>${S(m.c)}</b><div style="height:${maxC?Math.max(4,m.c/maxC*130):4}px"></div>${esc(nombreMes(m.x))}<br>${N(m.kg)} kg</div>`).join('') : vacio;
+  $('acum').textContent = porMes.length ? `Acumulado: ${N(suma(porMes,'kg'))} kg de ${choc?'pasta':'grano'} y ${S(suma(porMes,'c'))}.` : '';
+
+  // meta: mes elegido (o el actual), con todas las presentaciones
+  const mm = per ? ($('hasta').value.slice(0,7)||hoy) : (m||hoy);
+  const del = delProducto().filter(l=>String(l.fecha).startsWith(mm)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const u = del[del.length-1];
+  const meta = u ? +u.kg_mes : (choc?22.5:300);
+  const fijo = u ? Math.round(u.gasto_fijo*Math.max(1,u.kg_mes/u[KG])) : (choc?2350:350);
+  const kg = suma(del,KG), cub = suma(del,'gasto_fijo');
+  $('h_meta').textContent = 'Avance de '+nombreMes(mm)+' (referencial)';
+  $('meta').innerHTML = barra(nKg, `${N(kg)} de ${N(meta)}`, meta?kg/meta*100:0) +
+    barra('Gastos fijos cubiertos', `${S(cub)} de ${S(fijo)}`, fijo?cub/fijo*100:0);
+
+  const det = ver.filter(l=>{ const v = l[choc?'c_insumos':'c_grano']; return v!==''&&v!=null; });
+  const partes = [...(choc?[['Insumos (con la pasta)','c_insumos'],['Formulación y refinado','c_propio']]:[['Grano de cacao','c_grano'],['Maquila CITE','c_cite']]),['Maquila Bella Wayu','c_bella'],['Empaques','c_empaque'],['Gastos fijos','gasto_fijo']]
+    .map(x=>[x[0],suma(det,x[1])]).sort((a,b)=>b[1]-a[1]);
+  const tg = partes.reduce((s,x)=>s+x[1],0);
+  $('gasto').innerHTML = tg ? partes.map(x=>barra(x[0], `${S(x[1])} · ${N(x[1]/tg*100)}%`, x[1]/tg*100)).join('') +
+    (det.length<ver.length ? `<p class="nota">${ver.length-det.length} lote(s) antiguos no tienen detalle y no entran aquí.</p>` : '') : '<p class="nota">Sin datos.</p>';
+}
+
+async function cargar(){
+  opciones(); pintar();
+  if(!URL_SHEETS){ $('estado').textContent = 'Datos de este equipo (falta conectar Google Sheets).'; return; }
+  $('estado').textContent = 'Cargando…';
+  try{
+    const j = await (await fetch(URL_SHEETS)).json(); if(!j.ok) throw 0;
+    const borrados = leer('borrados');
+    lotes = j.lotes.filter(l=>!borrados.includes(String(l.id))).concat(leer('lotes').filter(l=>l.pendiente && !j.lotes.some(r=>r.id===l.id)));
+    $('estado').textContent = 'Datos de Google Sheets.';
+  }catch(e){ $('estado').textContent = 'Sin conexión: se muestran los datos de este equipo.'; }
+  opciones(); pintar();
+}
+document.querySelector('main').addEventListener('input',e=>{ if(e.target.id==='prod') opciones(); pintar(); });
+cargar();
+</script>
+</body>
+</html>
